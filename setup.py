@@ -7,10 +7,21 @@ from distutils.extension import Extension
 
 try:
     from Cython.Build import cythonize
+    from Cython import __version__ as cython_version
 except ImportError:
     USE_CYTHON = False
 else:
     USE_CYTHON = True
+    # The `freethreading_compatible` directive (which marks the extensions
+    # GIL-free for CPython 3.14t, so importing them does not re-enable the GIL)
+    # requires Cython >= 3.1; older Cython silently ignores it and would ship
+    # extensions that turn the GIL back on process-wide.
+    if tuple(int(x) for x in re.match(r'(\d+)\.(\d+)', cython_version).groups()) < (3, 1):
+        raise RuntimeError(
+            'Building from .pyx sources requires Cython >= 3.1 for free-threading '
+            'support; found {}. Install a newer Cython or build from the shipped '
+            '.c files (without Cython).'.format(cython_version)
+        )
 
 CYTHON_TRACE = bool(os.getenv('CYTHON_TRACE', False))
 
@@ -36,22 +47,31 @@ with open(os.path.join(here, 'README.rst'), encoding='utf-8') as f:
 
 # Prepare extensions.
 ext = '.pyx' if USE_CYTHON else '.c'
+# Cython 3.1+ compresses its generated string table and decompresses it at
+# import time by importing zlib / bz2 / compression.zstd. Select the
+# uncompressed branch so the extensions import on minimal or embedded
+# interpreters that may not ship those stdlib modules.
+extra_define_macros = [('CYTHON_COMPRESS_STRINGS', '0')]
 extensions = [
     Extension(
         'clickhouse_driver.bufferedreader',
-        ['clickhouse_driver/bufferedreader' + ext]
+        ['clickhouse_driver/bufferedreader' + ext],
+        define_macros=extra_define_macros
     ),
     Extension(
         'clickhouse_driver.bufferedwriter',
-        ['clickhouse_driver/bufferedwriter' + ext]
+        ['clickhouse_driver/bufferedwriter' + ext],
+        define_macros=extra_define_macros
     ),
     Extension(
         'clickhouse_driver.columns.largeint',
-        ['clickhouse_driver/columns/largeint' + ext]
+        ['clickhouse_driver/columns/largeint' + ext],
+        define_macros=extra_define_macros
     ),
     Extension(
         'clickhouse_driver.varint',
-        ['clickhouse_driver/varint' + ext]
+        ['clickhouse_driver/varint' + ext],
+        define_macros=extra_define_macros
     )
 ]
 

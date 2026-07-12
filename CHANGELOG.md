@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.11 (Panargus fork)
+
+- Free-threaded CPython 3.14t (PEP 703) support. The four compiled extensions
+  (`bufferedreader`, `bufferedwriter`, `varint`, `columns.largeint`) are marked
+  `freethreading_compatible`, so importing them no longer re-enables the GIL
+  process-wide on a free-threaded interpreter. Generated `.c` sources
+  regenerated with Cython 3.2; `setup.py` requires Cython >= 3.1 when building
+  from `.pyx` and sets `CYTHON_COMPRESS_STRINGS=0` so the extensions import on
+  minimal interpreters without `zlib`/`bz2`/`zstd`. Added `smoke_no_compression`
+  and free-threading concurrency tests.
+
 ## Unreleased
 
 - Native `JSON` support. Solves issue [#473](https://github.com/mymarilyn/clickhouse-driver/issues/473) and [#460](https://github.com/mymarilyn/clickhouse-driver/issues/460). Pull request [#503](https://github.com/mymarilyn/clickhouse-driver/pull/503/) by [khvn26](https://github.com/khvn26), [gsergey418](https://github.com/gsergey418).
